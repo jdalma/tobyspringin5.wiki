@@ -123,3 +123,8 @@ Transaction, Security, Auditing, PerformanceMonitor 같은 것들이네요.
 - 토비님은 너무 복잡하거나 어려우면(돈과 관련되어있다면 무조건) TDD로 진행한다고 하신다. 그리고 TDD로 하지 않았다면 테스트 코드를 최대한 빠른 시간안에 작성하려고 하신다
 
 # `10주차` 스프링이란 무엇인가?
+
+- 예외검증을 위한 AOP가 실제로 현업에서 사용되는가?
+- `@Configurable` 실제로 도메인에 DI를 위해 사용하는 경우가 있나?
+- [당신의 코드는 POJO하신가요?](https://www.youtube.com/watch?v=5NcqgXgmmjg&ab_channel=SpringRunner)
+- [코드스피츠 - 오브젝트](https://www.youtube.com/watch?v=sWyZUzQW3IM&ab_channel=%EC%BD%94%EB%93%9C%EC%8A%A4%ED%94%BC%EC%B8%A0)
