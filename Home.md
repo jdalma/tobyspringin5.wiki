@@ -122,6 +122,48 @@ Transaction, Security, Auditing, PerformanceMonitor 같은 것들이네요.
 - **부트에서 하셨으면 자바 폴더와 리소스 폴더가 구분이 되어서 들어가야 한다. 소스 폴더에 넣은 일반 파일은 클래스패스로 잡히지 않는다.**
 - 토비님은 너무 복잡하거나 어려우면(돈과 관련되어있다면 무조건) TDD로 진행한다고 하신다. 그리고 TDD로 하지 않았다면 테스트 코드를 최대한 빠른 시간안에 작성하려고 하신다
 
+***
+
+- 기존에는 `XmlSqlService` 생성자에서 XML **언마샬링**작업을 했다
+- XML에서 SQL 정보를 읽어오는 책임과 SQL들을 매핑하는 책임에 맞는 개별의 인터페이스를 추가했다
+  - `SqlRegistry`, `SqlReader`
+- 위 두 개의 인터페이스를 `XmlSqlService` 한 클래스에서 모두 구현하여 **자기 참조**를 하도록 리팩토링했다
+- **자기 참조**로 되어있는 각 책임들을 분리하기 위하여 구현 클래스들을 추가했다 
+  - `SqlRegistry`를 구현하는 `HashMapSqlRegistry` 추가
+  - `SqlReader`를 구현하는 `JaxbXmlSqlReader`추가
+- 위의 구현체들을 DI하도록 **디폴트 의존관계를 갖는 `DefaultSqlService`를 추가**
+- 지금은 XML 정보를 읽어들이는 `JAXB`로 구체적인 기술과 API에 종속되어 있기 때문에 **서비스 추상화** 적용
+  -  Spring의 `Jaxb2Marshaller` 테스트
+- `BaseSqlService`와 `OxmSqlService`의 중복되는 메소드를 제거하기 위해 해당 메소드들은 `BaseSqlService`에게 실행하도록 위임했다
+- **SQL을 조작하는 책임을 가진 `UpdatableSqlRegistry`인터페이스를 구현하는** 
+  - `ConcurrentHashMapSqlRegistry` 클래스를 추가하였다
+  - `EmbeddedDbSqlRegistry`클래스를 추가하였다
+    - 내장형 디비는 H2를 사용, `update(Map<String, String> sqlmap)`에 트랜잭션을 적용하였다
+
+```java
+public class EmbeddedDbSqlRegistry implements UpdatableSqlRegistry {
+    JdbcTemplate jdbc;
+    TransactionTemplate template;
+
+    public void setDataSource(DataSource dataSource) {
+        jdbc = new JdbcTemplate(dataSource);
+        // DataSource로 TransactionManager를 만들고 이를 이용해 TransactionTemplate을 생성한다.
+        template = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+    }
+    ...
+}
+```
+
+dataSource로 `JdbcTemplate`을 생성하여 쿼리를 실행시키는 것과 <br>
+dataSource로 `TransactionManager`를 생성하고 `TransactionTemplate`을 생성하여 쿼리를 실행시키는 것의<br>
+트랜잭션 동기화 저장소를 사용하는 차이점은 알겠지만 확실한 (각 클래스들의)차이점을 알진 못 하겠다.<br>
+<br>
+
+7장에서 개인적으로 SQL을 수정하는 기능을 추가하면서 `UpdatableSqlRegistry`인터페이스를 추가하고<br>
+`SqlRegistry`를 추상화 한것이 인상깊었다.
+- `ConcurrentHashMap`을 사용한 구현체와 `내장형 디비`를 사용한 구현체를 추가한 것
+
+
 # `10주차` 스프링이란 무엇인가?
 
 - 예외검증을 위한 AOP가 실제로 현업에서 사용되는가?
